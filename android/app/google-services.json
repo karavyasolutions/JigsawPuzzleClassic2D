@@ -1,0 +1,162 @@
+{
+  "project_info": {
+    "project_number": "454227031742",
+    "project_id": "bubbleshooterfroggyfriends",
+    "storage_bucket": "bubbleshooterfroggyfriends.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:e469e7346cc523637bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.arrowpuzzleclassic2d"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:e7aa4c417597e59c7bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.blockblastclassicpuzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:fb5c38b6b08d03a27bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.bubbleshooterfroggyfriends"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:f9f216288e8da80b7bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.connectthedotscolorlines"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:0cd6abeae9580abc7bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.jigsawpuzzleclassic2d"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:87bebd96d1d201197bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.sherubhailaxuryliferun"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:88d4ab19bece3eb97bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.snacksandladdersclassic2d"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:454227031742:android:6ff9386e47d15d447bd0ef",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.sudokuclassicpuzzle2d"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI5MJtuwFa94JCFzmm-cbMzlrx_Xs55qs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

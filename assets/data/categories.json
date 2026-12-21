@@ -1,0 +1,398 @@
+{
+  "_comment": "Picture categories. Every bundled picture is original artwork drawn in code (lib/art). Add pictures with 'art' keys, or with an asset path once licensed images are recorded here with source and license.",
+  "categories": [
+    {
+      "id": "animals",
+      "name": "Animals",
+      "color": "#FF9A2E",
+      "pictures": [
+        {
+          "id": "animals_cat",
+          "title": "Sunny Cat",
+          "art": "cat",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "animals_dog",
+          "title": "Happy Puppy",
+          "art": "dog",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "animals_elephant",
+          "title": "Savanna Elephants",
+          "art": "elephant",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "animals_parrot",
+          "title": "Jungle Parrot",
+          "art": "parrot",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "animals_tiger",
+          "title": "Tiger in the Grass",
+          "art": "tiger",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "animals_fox",
+          "title": "Autumn Fox",
+          "art": "fox",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "animals_owl",
+          "title": "Night Owl",
+          "art": "owl",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "animals_penguin",
+          "title": "Polar Penguins",
+          "art": "penguin",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        }
+      ]
+    },
+    {
+      "id": "fruits",
+      "name": "Fruits",
+      "color": "#F2475B",
+      "pictures": [
+        {
+          "id": "fruits_apples",
+          "title": "Red Apples",
+          "art": "apples",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "fruits_mangoes",
+          "title": "Mango Basket",
+          "art": "mangoes",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "fruits_grapes",
+          "title": "Grape Vines",
+          "art": "grapes",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "fruits_bananas",
+          "title": "Banana Bunch",
+          "art": "bananas",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "fruits_watermelon",
+          "title": "Watermelon Picnic",
+          "art": "watermelon",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "fruits_strawberries",
+          "title": "Strawberry Bowl",
+          "art": "strawberries",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "fruits_citrus",
+          "title": "Oranges & Lemons",
+          "art": "citrus",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "fruits_fruit_party",
+          "title": "Fruit Party",
+          "art": "fruit_party",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        }
+      ]
+    },
+    {
+      "id": "vehicles",
+      "name": "Vehicles",
+      "color": "#2E8BFF",
+      "pictures": [
+        {
+          "id": "vehicles_car",
+          "title": "Red Car",
+          "art": "car",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "vehicles_train",
+          "title": "Valley Train",
+          "art": "train",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "vehicles_plane",
+          "title": "Sunset Flight",
+          "art": "plane",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "vehicles_bicycle",
+          "title": "Park Bicycle",
+          "art": "bicycle",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "vehicles_ship",
+          "title": "Ocean Liner",
+          "art": "ship",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "vehicles_rickshaw",
+          "title": "Auto Rickshaw",
+          "art": "rickshaw",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "vehicles_truck",
+          "title": "Painted Truck",
+          "art": "truck",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "vehicles_balloons",
+          "title": "Hot Air Balloons",
+          "art": "balloons",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        }
+      ]
+    },
+    {
+      "id": "nature",
+      "name": "Nature",
+      "color": "#2EC46E",
+      "pictures": [
+        {
+          "id": "nature_mountains",
+          "title": "Mountain Lake",
+          "art": "mountains",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "nature_river",
+          "title": "Green Valley River",
+          "art": "river",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "nature_tulips",
+          "title": "Tulip Fields",
+          "art": "tulips",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "nature_beach",
+          "title": "Sunset Beach",
+          "art": "beach",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "nature_forest",
+          "title": "Misty Forest",
+          "art": "forest",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "nature_waterfall",
+          "title": "Rainbow Waterfall",
+          "art": "waterfall",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "nature_desert",
+          "title": "Desert Night",
+          "art": "desert",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "nature_aurora",
+          "title": "Northern Lights",
+          "art": "aurora",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        }
+      ]
+    },
+    {
+      "id": "cities",
+      "name": "Cities and Landmarks",
+      "color": "#6A45D6",
+      "pictures": [
+        {
+          "id": "cities_night_city",
+          "title": "City Lights",
+          "art": "night_city",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "cities_river_city",
+          "title": "Bridge City",
+          "art": "river_city",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "cities_palace",
+          "title": "White Palace",
+          "art": "palace",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "cities_clock_tower",
+          "title": "Old Clock Tower",
+          "art": "clock_tower",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "cities_pagoda",
+          "title": "Blossom Pagoda",
+          "art": "pagoda",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "cities_windmills",
+          "title": "Windmill Canal",
+          "art": "windmills",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "cities_harbour",
+          "title": "Colourful Harbour",
+          "art": "harbour",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "cities_hill_town",
+          "title": "Hill Town Sunset",
+          "art": "hill_town",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        }
+      ]
+    },
+    {
+      "id": "art",
+      "name": "Art and Festivals",
+      "color": "#FF5C8A",
+      "pictures": [
+        {
+          "id": "art_rangoli",
+          "title": "Rangoli",
+          "art": "rangoli",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "art_lanterns",
+          "title": "Lantern Festival",
+          "art": "lanterns",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "art_diyas",
+          "title": "Festival of Lights",
+          "art": "diyas",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "art_fireworks",
+          "title": "Fireworks",
+          "art": "fireworks",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "art_kites",
+          "title": "Kite Festival",
+          "art": "kites",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "art_mandala",
+          "title": "Mandala",
+          "art": "mandala",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "art_holi",
+          "title": "Festival of Colours",
+          "art": "holi",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        },
+        {
+          "id": "art_shapes",
+          "title": "Shapes & Colours",
+          "art": "shapes",
+          "source": "Original artwork drawn in code for this game",
+          "license": "Owned by the developer"
+        }
+      ]
+    },
+    {
+      "id": "celebrities",
+      "name": "Celebrities",
+      "color": "#FFC83A",
+      "licensedOnly": true,
+      "note": "Shown only when licensed pictures exist. Add pictures here only with a written license from the owner and permission from the person.",
+      "pictures": []
+    },
+    {
+      "id": "my_photos",
+      "name": "My Photos",
+      "color": "#33DDF0",
+      "userPhotos": true,
+      "pictures": []
+    }
+  ]
+}
