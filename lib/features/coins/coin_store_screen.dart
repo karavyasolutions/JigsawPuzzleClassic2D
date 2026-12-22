@@ -152,25 +152,25 @@ class _HowItWorks extends StatelessWidget {
             AppColors.green,
           ),
           row(
-            Icons.extension_rounded,
-            AppColors.green,
-            'Finish a puzzle (more for big puzzles and stars)',
-            '+10..+115',
-            AppColors.green,
-          ),
-          row(
             Icons.visibility_rounded,
             AppColors.violet,
-            'Unlock a picture preview',
+            'Use Preview (see the full picture)',
             '-${CoinManager.previewCost}',
             AppColors.red,
           ),
           row(
-            Icons.ondemand_video_rounded,
+            Icons.lightbulb_rounded,
+            const Color(0xFFF2A81D),
+            'Use Hint (fixes tiles for you)',
+            '-${CoinManager.hintCost}',
+            AppColors.red,
+          ),
+          row(
+            Icons.lock_open_rounded,
             AppColors.blue,
-            'Or unlock the preview with a video',
-            'FREE',
-            AppColors.yellow,
+            'Open a locked picture (2 free in every category)',
+            '-${CoinManager.pictureCost}',
+            AppColors.red,
           ),
         ],
       ),
@@ -188,8 +188,10 @@ class _TxRow extends StatelessWidget {
     final (icon, color) = switch (tx.type) {
       CoinTxType.rewardedAd => (Icons.ondemand_video_rounded, AppColors.red),
       CoinTxType.previewPurchase => (Icons.visibility_rounded, AppColors.violet),
+      CoinTxType.hintPurchase => (Icons.lightbulb_rounded, const Color(0xFFF2A81D)),
       CoinTxType.puzzleComplete => (Icons.extension_rounded, AppColors.green),
       CoinTxType.levelComplete => (Icons.stairs_rounded, AppColors.orange),
+      CoinTxType.pictureUnlock => (Icons.lock_open_rounded, AppColors.blue),
     };
     final picture = tx.puzzleId == null ? null : app.catalog.picture(tx.puzzleId!);
     final d = tx.date;

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../data/app_state.dart';
-import '../../data/repositories/coin_manager.dart';
 import '../../game_engine/services/audio_service.dart';
 import '../buttons/button_3d.dart';
 import '../common/ui_kit.dart';
@@ -144,7 +143,7 @@ class CoinBadge extends StatelessWidget {
   }
 }
 
-/// Simple drawn gold coin.
+/// The game's coin icon: a gold money bag ("potli") with a dollar sign.
 class GoldCoin extends StatelessWidget {
   const GoldCoin({super.key, this.size = 24});
 
@@ -152,22 +151,77 @@ class GoldCoin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const RadialGradient(
-          center: Alignment(-0.3, -0.4),
-          colors: [Color(0xFFFFF0A0), coinGold, Color(0xFFD98A00)],
-          stops: [0, 0.55, 1],
-        ),
-        border: Border.all(color: const Color(0xFFB36B00), width: size * 0.07),
-      ),
-      alignment: Alignment.center,
-      child: Icon(Icons.star_rounded, size: size * 0.62, color: const Color(0xFFB36B00)),
+      child: CustomPaint(painter: MoneyBagPainter()),
     );
   }
+}
+
+/// Draws a tied gold money bag with a "$" on it, filling a square box.
+class MoneyBagPainter extends CustomPainter {
+  static const _dark = Color(0xFF9A5A00);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    Offset o(double x, double y) => Offset(x * w, y * h);
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.05
+      ..strokeJoin = StrokeJoin.round
+      ..color = _dark;
+
+    // Bag body.
+    final body = Path()
+      ..moveTo(o(0.37, 0.36).dx, o(0.37, 0.36).dy)
+      ..cubicTo(0.08 * w, 0.50 * h, 0.02 * w, 0.82 * h, 0.22 * w, 0.94 * h)
+      ..quadraticBezierTo(0.5 * w, 1.0 * h, 0.78 * w, 0.94 * h)
+      ..cubicTo(0.98 * w, 0.82 * h, 0.92 * w, 0.50 * h, 0.63 * w, 0.36 * h)
+      ..close();
+    final fill = Paint()
+      ..shader = const RadialGradient(
+        center: Alignment(-0.35, -0.2),
+        radius: 0.9,
+        colors: [Color(0xFFFFF2A8), Color(0xFFFFC83A), Color(0xFFE08E00)],
+        stops: [0, 0.5, 1],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(body, fill);
+    canvas.drawPath(body, outline);
+
+    // Gathered top above the tie.
+    final top = Path()
+      ..moveTo(0.40 * w, 0.33 * h)
+      ..quadraticBezierTo(0.18 * w, 0.14 * h, 0.28 * w, 0.05 * h)
+      ..quadraticBezierTo(0.40 * w, 0.13 * h, 0.50 * w, 0.04 * h)
+      ..quadraticBezierTo(0.60 * w, 0.13 * h, 0.72 * w, 0.05 * h)
+      ..quadraticBezierTo(0.82 * w, 0.14 * h, 0.60 * w, 0.33 * h)
+      ..close();
+    canvas.drawPath(top, fill);
+    canvas.drawPath(top, outline);
+
+    // Rope tie.
+    final tie = RRect.fromRectAndRadius(
+      Rect.fromLTRB(0.31 * w, 0.29 * h, 0.69 * w, 0.40 * h),
+      Radius.circular(w * 0.05),
+    );
+    canvas.drawRRect(tie, Paint()..color = const Color(0xFFC0392B));
+    canvas.drawRRect(tie, outline..strokeWidth = w * 0.035);
+
+    // Dollar sign.
+    final tp = TextPainter(
+      text: TextSpan(
+        text: r'$',
+        style: TextStyle(color: _dark, fontSize: h * 0.44, fontWeight: FontWeight.w900, height: 1),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset((w - tp.width) / 2, 0.70 * h - tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant MoneyBagPainter oldDelegate) => false;
 }
 
 /// Simple message popup with one OK button (and an optional second action).
@@ -254,7 +308,7 @@ Future<void> showCoinsEarned(BuildContext context, int coins) {
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.6),
     builder: (ctx) => GamePopup(
-      icon: Icons.monetization_on_rounded,
+      icon: Icons.savings_rounded,
       iconColor: coinGold,
       title: 'Congratulations!',
       badge: const _CoinBurst(),
@@ -352,85 +406,6 @@ class _RaysPainter extends CustomPainter {
   bool shouldRepaint(_RaysPainter old) => old.t != t;
 }
 
-enum PreviewChoice { watchAd, useCoins, cancel }
-
-/// "Unlock Puzzle Preview": watch an ad (free), pay 10 coins, or cancel.
-Future<PreviewChoice> showPreviewUnlockDialog(BuildContext context) async {
-  final r = await showDialog<PreviewChoice>(
-    context: context,
-    barrierColor: Colors.black.withValues(alpha: 0.6),
-    builder: (ctx) => GamePopup(
-      icon: Icons.visibility_rounded,
-      iconColor: AppColors.violet,
-      title: 'Unlock Puzzle Preview',
-      children: [
-        popupText(
-          'Would you like to watch a short video advertisement to view the full puzzle image for free, or use ${CoinManager.previewCost} coins?',
-        ),
-        const SizedBox(height: 20),
-        Button3D(
-          label: 'WATCH AD',
-          icon: Icons.ondemand_video_rounded,
-          color: AppColors.green,
-          height: 60,
-          width: double.infinity,
-          trailing: const _FreeTag(),
-          onTap: () => Navigator.of(ctx).pop(PreviewChoice.watchAd),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Free preview',
-          style: AppText.body(13, weight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.85)),
-        ),
-        const SizedBox(height: 10),
-        Button3D(
-          label: 'USE ${CoinManager.previewCost} COINS',
-          icon: Icons.monetization_on_rounded,
-          color: const Color(0xFFE59A00),
-          height: 56,
-          width: double.infinity,
-          onTap: () => Navigator.of(ctx).pop(PreviewChoice.useCoins),
-        ),
-        const SizedBox(height: 4),
-        ListenableBuilder(
-          listenable: app.coins,
-          builder: (context, _) => Text(
-            'You have ${app.coins.balance} coins',
-            style: AppText.body(13, weight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.85)),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Button3D(
-          label: 'CANCEL',
-          icon: Icons.close_rounded,
-          color: const Color(0xFF7A72B8),
-          height: 46,
-          width: double.infinity,
-          onTap: () => Navigator.of(ctx).pop(PreviewChoice.cancel),
-        ),
-      ],
-    ),
-  );
-  return r ?? PreviewChoice.cancel;
-}
-
-class _FreeTag extends StatelessWidget {
-  const _FreeTag();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.yellow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white, width: 1.5),
-      ),
-      child: Text('FREE', style: AppText.display(15, color: const Color(0xFF7A4A00))),
-    );
-  }
-}
-
 /// Neutral "Advertisement" notice shown for a moment before a full-screen ad,
 /// so a child always knows the next screen is an ad and not the game
 /// (Google Play Families: ads must be clearly different from app content).
@@ -501,6 +476,94 @@ class AdBreakNotice extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What the player picked in the "Need a Hint?" / "See the Picture?" popup.
+enum PaidHelpChoice { useCoins, watchAd, no }
+
+/// Confirmation before a paid help (Preview or Hint): the price, the
+/// current balance, then YES (pay coins) / WATCH AD INSTEAD (free) / NO.
+/// Nothing is paid until the player taps YES.
+Future<PaidHelpChoice> showPaidHelpDialog(
+  BuildContext context, {
+  required String title,
+  required String question,
+  required IconData icon,
+  required Color color,
+  required int cost,
+}) async {
+  final r = await showDialog<PaidHelpChoice>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.6),
+    builder: (ctx) => GamePopup(
+      icon: icon,
+      iconColor: color,
+      title: title,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (app.ready) ...[
+              ListenableBuilder(
+                listenable: app.coins,
+                builder: (context, _) => CoinBadge(text: '${app.coins.balance}', size: 18),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.pink,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Text('-$cost', style: AppText.display(18)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        popupText(question),
+        const SizedBox(height: 18),
+        Button3D(
+          label: 'YES, USE $cost',
+          icon: Icons.check_rounded,
+          color: AppColors.green,
+          height: 58,
+          width: double.infinity,
+          onTap: () => Navigator.of(ctx).pop(PaidHelpChoice.useCoins),
+        ),
+        const SizedBox(height: 10),
+        Button3D(
+          label: 'WATCH AD INSTEAD',
+          icon: Icons.ondemand_video_rounded,
+          color: const Color(0xFFF2A81D),
+          height: 54,
+          width: double.infinity,
+          trailing: const _FreeTag(),
+          onTap: () => Navigator.of(ctx).pop(PaidHelpChoice.watchAd),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(PaidHelpChoice.no),
+          child: Text('NO', style: AppText.display(20, color: Colors.white.withValues(alpha: 0.9))),
+        ),
+      ],
+    ),
+  );
+  return r ?? PaidHelpChoice.no;
+}
+
+class _FreeTag extends StatelessWidget {
+  const _FreeTag();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+      child: Text('FREE', style: AppText.display(13, color: const Color(0xFFB36B00))),
     );
   }
 }

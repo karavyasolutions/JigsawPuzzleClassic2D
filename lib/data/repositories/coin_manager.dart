@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/puzzle_model.dart';
 import '../local/local_store.dart';
 
 /// Why the coin balance changed.
@@ -8,14 +7,21 @@ enum CoinTxType {
   /// Rewarded video watched to the end (+10).
   rewardedAd,
 
-  /// Picture preview bought with coins (-10).
+  /// Preview used while playing (-30).
   previewPurchase,
 
-  /// Category, daily or timed puzzle finished.
+  /// Hint used while playing (-10).
+  hintPurchase,
+
+  /// Old versions paid coins for a finished puzzle. Kept only so old history
+  /// lines still load; completing a puzzle never adds coins now.
   puzzleComplete,
 
-  /// Numbered level finished.
+  /// Old versions paid coins for a finished level (history only, see above).
   levelComplete,
+
+  /// Locked category picture opened with coins (-100).
+  pictureUnlock,
 }
 
 /// One line of the coin history.
@@ -85,22 +91,28 @@ class CoinManager extends ChangeNotifier {
         .whereType<CoinTransaction>()
         .toList();
     _ids = (_store.readList(_idsKey) ?? const []).map((e) => '$e').toList();
-    _previews = (_store.readList(_previewKey) ?? const []).map((e) => '$e').toSet();
+    _pictures = (_store.readList(_pictureKey) ?? const []).map((e) => '$e').toSet();
   }
 
   final LocalStore _store;
   static const _balanceKey = 'coins';
   static const _historyKey = 'coin_history_v1';
   static const _idsKey = 'coin_tx_ids_v1';
-  static const _previewKey = 'preview_unlocks_v1';
+  static const _pictureKey = 'picture_unlocks_v1';
   static const _maxHistory = 200;
   static const _maxIds = 1000;
 
   /// Coins a new player starts with.
   static const int startBalance = 100;
 
-  /// Price of unlocking a puzzle's picture preview.
-  static const int previewCost = 10;
+  /// Price of one Preview (full picture) while playing.
+  static const int previewCost = 30;
+
+  /// Price of one Hint while playing.
+  static const int hintCost = 10;
+
+  /// Price of opening a locked category picture.
+  static const int pictureCost = 100;
 
   /// Coins for watching a rewarded video to the end.
   static const int rewardedAdCoins = 10;
@@ -108,7 +120,7 @@ class CoinManager extends ChangeNotifier {
   late int _balance;
   late List<CoinTransaction> _history;
   late List<String> _ids;
-  late Set<String> _previews;
+  late Set<String> _pictures;
 
   int get balance => _balance;
 
@@ -165,46 +177,38 @@ class CoinManager extends ChangeNotifier {
     _store.writeJson(_idsKey, _ids);
   }
 
-  // ---- picture preview unlocks -------------------------------------------
+  // ---- paid helps while playing -------------------------------------------
 
-  bool isPreviewUnlocked(String puzzleKey) => _previews.contains(puzzleKey);
+  /// One look at the full picture: takes [previewCost] coins. Returns false
+  /// (and takes nothing) if the player has fewer than [previewCost] coins.
+  bool usePreview({String? puzzleId}) =>
+      spend(previewCost, type: CoinTxType.previewPurchase, reason: 'Used Preview', puzzleId: puzzleId);
 
-  /// Marks a preview as unlocked (after a rewarded video or a coin payment).
-  void unlockPreview(String puzzleKey) {
-    if (!_previews.add(puzzleKey)) return;
-    _store.writeJson(_previewKey, _previews.toList());
-    notifyListeners();
-  }
+  /// One hint: takes [hintCost] coins. Returns false (and takes nothing) if
+  /// the player has fewer than [hintCost] coins.
+  bool useHint({String? puzzleId}) =>
+      spend(hintCost, type: CoinTxType.hintPurchase, reason: 'Used Hint', puzzleId: puzzleId);
 
-  /// Pays [previewCost] and unlocks the preview of [puzzleKey]. An already
-  /// unlocked preview is free. Returns false if there are not enough coins.
-  bool buyPreview(String puzzleKey, {String? puzzleId}) {
-    if (isPreviewUnlocked(puzzleKey)) return true;
+  // ---- locked category pictures ------------------------------------------
+
+  /// True if the player opened this picture with coins.
+  bool isPictureBought(String pictureId) => _pictures.contains(pictureId);
+
+  /// Pays [pictureCost] and opens [pictureId] for good. Buying the same
+  /// picture again is free. Returns false if there are not enough coins.
+  bool buyPicture(String pictureId, {String? title}) {
+    if (isPictureBought(pictureId)) return true;
     final paid = spend(
-      previewCost,
-      type: CoinTxType.previewPurchase,
-      reason: 'Unlocked picture preview',
-      puzzleId: puzzleId,
-      id: 'preview:$puzzleKey',
+      pictureCost,
+      type: CoinTxType.pictureUnlock,
+      reason: 'Unlocked picture${title == null ? '' : ': $title'}',
+      puzzleId: pictureId,
+      id: 'picture:$pictureId',
     );
     if (!paid) return false;
-    unlockPreview(puzzleKey);
+    _pictures.add(pictureId);
+    _store.writeJson(_pictureKey, _pictures.toList());
+    notifyListeners();
     return true;
   }
-
-  // ---- reward tables -----------------------------------------------------
-
-  /// Reward for finishing a category or daily puzzle.
-  static int rewardFor(Difficulty d, int stars, {bool daily = false}) {
-    final base = switch (d) {
-      Difficulty.easy => 10,
-      Difficulty.medium => 20,
-      Difficulty.hard => 40,
-      Difficulty.expert => 80,
-    };
-    return base + stars * 5 + (daily ? 20 : 0);
-  }
-
-  /// Reward for finishing a numbered level.
-  static int levelReward(int stars) => 10 + stars * 5;
 }

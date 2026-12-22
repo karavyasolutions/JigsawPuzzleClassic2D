@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/app_state.dart';
 import '../../models/category_model.dart';
 import '../../models/progress_model.dart';
+import '../../widgets/ads/ad_dialogs.dart';
 import '../../widgets/ads/banner_ad_slot.dart';
 import '../picture_library/photo_puzzle.dart';
 import '../../widgets/ads/watch_ad_button.dart';
@@ -30,7 +31,10 @@ class HomeScreen extends StatelessWidget {
                     return LayoutBuilder(
                       builder: (context, box) {
                         final landscape = box.maxWidth > box.maxHeight * 1.1;
-                        final featured = _Featured(save: app.progress.latest);
+                        // Portrait: the picture card shrinks on shorter screens so the
+                        // whole menu fits above the banner without scrolling.
+                        final cardWidth = landscape ? 460.0 : ((box.maxHeight - 480) * 4 / 3).clamp(220.0, 460.0);
+                        final featured = _Featured(save: app.progress.latest, maxWidth: cardWidth);
                         final menu = _Menu(compact: box.maxHeight < 640);
                         if (landscape) {
                           return Column(
@@ -89,7 +93,6 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = app.progress;
-    final streak = p.daily.currentStreak(DateTime.now());
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
       child: Row(
@@ -105,23 +108,23 @@ class _TopBar extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
-                spacing: 6,
+                spacing: 12,
                 children: [
                   ListenableBuilder(
                     listenable: app.coins,
                     builder: (context, _) => GestureDetector(
                       onTap: () => AppRoutes.coins(context),
-                      child: _Chip(
-                        icon: Icons.monetization_on_rounded,
-                        color: const Color(0xFFE0A000),
-                        text: '${app.coins.balance}',
-                        plus: true,
-                      ),
+                      child: _Chip(leading: const GoldCoin(size: 30), text: '${app.coins.balance}', plus: true),
                     ),
                   ),
-                  _Chip(icon: Icons.star_rounded, color: AppColors.yellow, text: '${p.totalStars}'),
-                  _Chip(icon: Icons.local_fire_department_rounded, color: AppColors.orange, text: '$streak'),
-                  _Chip(icon: Icons.extension_rounded, color: AppColors.green, text: '${p.totalCompleted}'),
+                  _Chip(
+                    leading: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.yellow),
+                      child: const Icon(Icons.star_rounded, size: 22, color: Colors.white),
+                    ),
+                    text: '${p.totalStars}',
+                  ),
                 ],
               ),
             ),
@@ -140,10 +143,9 @@ class _TopBar extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.icon, required this.color, required this.text, this.plus = false});
+  const _Chip({required this.leading, required this.text, this.plus = false});
 
-  final IconData icon;
-  final Color color;
+  final Widget leading;
   final String text;
 
   /// Shows a small "+" (opens the coin section).
@@ -152,7 +154,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 3, 12, 3),
+      padding: const EdgeInsets.fromLTRB(5, 4, 14, 4),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(20),
@@ -161,18 +163,14 @@ class _Chip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            child: Icon(icon, size: 16, color: Colors.white),
-          ),
-          const SizedBox(width: 6),
-          Text(text, style: AppText.display(16)),
+          leading,
+          const SizedBox(width: 8),
+          Text(text, style: AppText.display(20)),
           if (plus) ...[
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Container(
               decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.green),
-              child: const Icon(Icons.add_rounded, size: 16, color: Colors.white),
+              child: const Icon(Icons.add_rounded, size: 20, color: Colors.white),
             ),
           ],
         ],
@@ -182,9 +180,10 @@ class _Chip extends StatelessWidget {
 }
 
 class _Featured extends StatelessWidget {
-  const _Featured({required this.save});
+  const _Featured({required this.save, this.maxWidth = 460});
 
   final SavedGame? save;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +211,7 @@ class _Featured extends StatelessWidget {
         PopIn(
           index: 1,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: BoxConstraints(maxWidth: maxWidth),
             child: AspectRatio(
               aspectRatio: 4 / 3,
               child: PictureFrame(

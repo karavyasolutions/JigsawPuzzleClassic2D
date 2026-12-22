@@ -46,11 +46,4 @@ class RewardRules {
       id: 'ad:${r.eventId}',
     );
   }
-
-  /// "Watch ad – free preview": unlocks the preview without touching coins.
-  static bool unlockPreviewFromAd(CoinManager coins, RewardedResult r, String puzzleKey) {
-    if (!r.earned) return false;
-    coins.unlockPreview(puzzleKey);
-    return true;
-  }
 }

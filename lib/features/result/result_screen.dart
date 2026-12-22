@@ -18,18 +18,11 @@ import '../my_puzzles/my_puzzles_screen.dart';
 
 /// Screen 13: finished picture with a shine, stars, time, moves, hints.
 class ResultScreen extends StatefulWidget {
-  const ResultScreen({
-    super.key,
-    required this.record,
-    required this.picture,
-    required this.unlocked,
-    this.coinsEarned = 0,
-  });
+  const ResultScreen({super.key, required this.record, required this.picture, required this.unlocked});
 
   final CompletedRecord record;
   final PictureInfo picture;
   final int unlocked;
-  final int coinsEarned;
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -241,17 +234,6 @@ class _ResultScreenState extends State<ResultScreen> with TickerProviderStateMix
           textAlign: TextAlign.center,
           style: AppText.body(12, color: AppColors.textFaint),
         ),
-        if (widget.coinsEarned > 0) ...[
-          const SizedBox(height: 10),
-          PopIn(
-            child: Pill(
-              text: '+${widget.coinsEarned} coins',
-              icon: Icons.monetization_on_rounded,
-              color: const Color(0xFFE0A000),
-              fontSize: 16,
-            ),
-          ),
-        ],
         if (widget.unlocked > 0) ...[
           const SizedBox(height: 10),
           PopIn(

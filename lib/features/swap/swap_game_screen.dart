@@ -124,9 +124,9 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
       app.audio.setAppActive(false);
-      // A rewarded video (or the preview popup) already froze the timer;
+      // A rewarded video (or a coin popup) already froze the timer;
       // don't cover the board with the pause screen for it.
-      if (!won && image != null && !paused && !_previewFlow && !app.ads.fullscreenShowing) _pause();
+      if (!won && image != null && !paused && !_coinFlow && !app.ads.fullscreenShowing) _pause();
       _save();
     }
   }
@@ -446,15 +446,34 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
     }
   }
 
-  void _useHint() {
-    if (!_interactive) return;
-    if (hintsUsed >= session.hintsAllowed) {
-      app.audio.denied();
-      return;
-    }
+  /// True while a coin popup (not enough coins / its video) is open, so
+  /// extra taps can never start a second paid action.
+  bool _coinFlow = false;
+
+  /// When the last hint was given: taps closer than this are ignored, so a
+  /// double tap never buys two hints by accident.
+  DateTime _lastHint = DateTime(0);
+
+  /// Hint button: "Need a Hint?" popup first. Pays [CoinManager.hintCost]
+  /// coins (or a watched ad) only after the player confirms.
+  Future<void> _useHint() async {
+    if (!_interactive || _coinFlow) return;
+    if (DateTime.now().difference(_lastHint) < const Duration(milliseconds: 600)) return;
+    if (engine.correctCount() == engine.count) return; // nothing to fix
+    final ok = await _askPaidHelp(
+      feature: 'Hint',
+      cost: CoinManager.hintCost,
+      title: 'Need a Hint?',
+      question: 'Use ${CoinManager.hintCost} coins for a hint?',
+      icon: Icons.lightbulb_rounded,
+      color: const Color(0xFFF2A81D),
+      pay: () => app.coins.useHint(puzzleId: session.puzzleId),
+    );
+    if (!ok || !mounted || won) return;
     final before = engine.groupCount;
     final moved = engine.hint();
     if (moved == null) return;
+    _lastHint = DateTime.now();
     hintsUsed++;
     moved.forEach(
       (tile, oldCell) =>
@@ -465,40 +484,65 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
     _afterChange();
   }
 
-  /// True while the "Unlock Puzzle Preview" popup or its video is open.
-  bool _previewFlow = false;
-
-  bool get _previewUnlocked => app.coins.isPreviewUnlocked(session.previewKey);
-
-  /// Preview button. An unlocked preview opens straight away; otherwise
-  /// the player picks: watch a rewarded video (free), pay 10 coins, or
-  /// cancel. The timer is frozen while deciding / watching.
+  /// Preview button: "See the Picture?" popup first. Pays
+  /// [CoinManager.previewCost] coins (or a watched ad) only after the player
+  /// confirms, then shows the full picture.
   Future<void> _openPreview() async {
-    if (!_interactive || _previewFlow) return;
-    if (_previewUnlocked) {
-      _showPreview();
-      return;
-    }
-    _previewFlow = true;
+    if (!_interactive || _coinFlow || preview) return;
+    final ok = await _askPaidHelp(
+      feature: 'Preview',
+      cost: CoinManager.previewCost,
+      title: 'See the Picture?',
+      question: 'Use ${CoinManager.previewCost} coins to see the full picture?',
+      icon: Icons.visibility_rounded,
+      color: AppColors.purple,
+      pay: () => app.coins.usePreview(puzzleId: session.puzzleId),
+    );
+    if (!ok || !mounted || won) return;
+    previewsUsed++;
+    _save();
+    _showPreview();
+  }
+
+  /// Shared flow for Preview and Hint. Too few coins: the "Not enough coins"
+  /// popup (with watch ad & earn). Otherwise the confirmation popup: YES pays
+  /// once, WATCH AD INSTEAD is free after a whole video, NO changes nothing.
+  /// The timer is frozen meanwhile. Returns true if the help was paid for.
+  Future<bool> _askPaidHelp({
+    required String feature,
+    required int cost,
+    required String title,
+    required String question,
+    required IconData icon,
+    required Color color,
+    required bool Function() pay,
+  }) async {
+    _coinFlow = true;
     timer.pause();
     try {
-      final choice = await showPreviewUnlockDialog(context);
-      if (!mounted) return;
-      final key = session.previewKey;
-      var unlocked = false;
-      if (choice == PreviewChoice.watchAd) {
-        unlocked = await AdFlows.unlockPreviewWithAd(context, key);
-      } else if (choice == PreviewChoice.useCoins) {
-        unlocked = await AdFlows.unlockPreviewWithCoins(context, key, puzzleId: session.puzzleId);
-      } // Cancel: no ad, no coins, no preview.
-      if (!mounted) return;
-      if (unlocked) {
-        previewsUsed++;
-        _save();
-        _showPreview();
+      app.audio.tap();
+      if (!app.coins.hasEnough(cost)) {
+        await AdFlows.notEnoughCoins(context, feature: feature, cost: cost);
+        return false;
       }
+      final choice = await showPaidHelpDialog(
+        context,
+        title: title,
+        question: question,
+        icon: icon,
+        color: color,
+        cost: cost,
+      );
+      if (!mounted) return false;
+      if (choice == PaidHelpChoice.useCoins) {
+        if (pay()) return true;
+        await AdFlows.notEnoughCoins(context, feature: feature, cost: cost);
+        return false;
+      }
+      if (choice == PaidHelpChoice.watchAd) return await AdFlows.watchInsteadOfCoins(context);
+      return false; // NO: nothing paid, nothing shown
     } finally {
-      _previewFlow = false;
+      _coinFlow = false;
       if (mounted && !paused && !won && !dealing) timer.start();
     }
   }
@@ -710,7 +754,6 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
   }
 
   Widget _tools() {
-    final hintsLeft = session.hintsAllowed - hintsUsed;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
       child: Row(
@@ -724,7 +767,7 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
                   ListenableBuilder(
                     listenable: app.coins,
                     builder: (context, _) => _Counter(
-                      icon: Icons.monetization_on_rounded,
+                      leading: const GoldCoin(size: 24),
                       label: 'COINS',
                       value: '${app.coins.balance}',
                       color: const Color(0xFFFFC107),
@@ -755,24 +798,22 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
             const SizedBox(width: 6),
           ],
           Button3D(
-            label: _previewUnlocked ? '' : '${CoinManager.previewCost}',
+            label: '${CoinManager.previewCost}',
             icon: Icons.visibility_rounded,
             color: AppColors.purple,
             height: 46,
             fontSize: 16,
             onTap: _openPreview,
           ),
-          if (session.hintsAllowed > 0) ...[
-            const SizedBox(width: 6),
-            Button3D(
-              label: '$hintsLeft',
-              icon: Icons.lightbulb_rounded,
-              color: hintsLeft > 0 ? const Color(0xFFF2A81D) : const Color(0xFF6A6590),
-              height: 46,
-              fontSize: 18,
-              onTap: _useHint,
-            ),
-          ],
+          const SizedBox(width: 6),
+          Button3D(
+            label: '${CoinManager.hintCost}',
+            icon: Icons.lightbulb_rounded,
+            color: const Color(0xFFF2A81D),
+            height: 46,
+            fontSize: 16,
+            onTap: _useHint,
+          ),
         ],
       ),
     );
@@ -803,7 +844,7 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Tap to close · Preview unlocked for this puzzle',
+                  'Tap to close',
                   textAlign: TextAlign.center,
                   style: AppText.body(15, weight: FontWeight.w700),
                 ),
@@ -915,15 +956,6 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
                   textAlign: TextAlign.center,
                   style: AppText.body(16, weight: FontWeight.w600),
                 ),
-                if (s.coinsEarned > 0) ...[
-                  const SizedBox(height: 10),
-                  Pill(
-                    text: '+${s.coinsEarned} coins',
-                    icon: Icons.monetization_on_rounded,
-                    color: const Color(0xFFE0A000),
-                    fontSize: 16,
-                  ),
-                ],
                 const SizedBox(height: 20),
                 if (hasNext) ...[
                   Button3D(
@@ -974,9 +1006,12 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
 }
 
 class _Counter extends StatelessWidget {
-  const _Counter({required this.icon, required this.label, required this.value, this.color = AppColors.yellow});
+  const _Counter({this.icon, this.leading, required this.label, required this.value, this.color = AppColors.yellow});
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Drawn instead of [icon] (the coin counter's money bag).
+  final Widget? leading;
   final String label;
   final String value;
   final Color color;
@@ -993,7 +1028,7 @@ class _Counter extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: 20),
+          leading ?? Icon(icon, color: color, size: 20),
           const SizedBox(width: 6),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

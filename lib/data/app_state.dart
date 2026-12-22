@@ -30,6 +30,7 @@ class AppState {
     progress = ProgressRepository(store);
     swap = SwapRepository(store);
     coins = CoinManager(store);
+    progress.isBought = coins.isPictureBought;
     catalog = CatalogRepository(store);
     await catalog.load();
     audio = AudioService(settings);

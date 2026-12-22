@@ -3,7 +3,6 @@ import 'package:jigsaw_puzzle/core/ads/ad_manager.dart';
 import 'package:jigsaw_puzzle/core/ads/reward_rules.dart';
 import 'package:jigsaw_puzzle/data/local/local_store.dart';
 import 'package:jigsaw_puzzle/data/repositories/coin_manager.dart';
-import 'package:jigsaw_puzzle/models/puzzle_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<CoinManager> fresh([Map<String, Object> prefs = const {}]) async {
@@ -63,77 +62,67 @@ void main() {
     });
   });
 
-  group('picture preview', () {
-    test('watching a video unlocks the preview and costs no coins', () async {
+  group('Preview: 30 coins per use', () {
+    test('using Preview takes exactly 30 coins', () async {
       final coins = await fresh();
-      expect(RewardRules.unlockPreviewFromAd(coins, earned, 'puzzle:a:easy'), isTrue);
-      expect(coins.isPreviewUnlocked('puzzle:a:easy'), isTrue);
-      expect(coins.balance, CoinManager.startBalance);
-    });
-
-    test('closing the video early does not unlock', () async {
-      final coins = await fresh();
-      const r = RewardedResult(RewardOutcome.closedEarly, eventId: 'ad-3');
-      expect(RewardRules.unlockPreviewFromAd(coins, r, 'puzzle:a:easy'), isFalse);
-      expect(coins.isPreviewUnlocked('puzzle:a:easy'), isFalse);
-    });
-
-    test('paying with coins costs exactly 10', () async {
-      final coins = await fresh();
-      expect(coins.buyPreview('puzzle:a:easy', puzzleId: 'a'), isTrue);
-      expect(coins.balance, CoinManager.startBalance - 10);
+      expect(coins.usePreview(puzzleId: 'a'), isTrue);
+      expect(coins.balance, CoinManager.startBalance - 30);
       expect(coins.history.first.type, CoinTxType.previewPurchase);
-      expect(coins.history.first.deducted, 10);
+      expect(coins.history.first.deducted, 30);
       expect(coins.history.first.puzzleId, 'a');
     });
 
-    test('an unlocked preview is never charged again', () async {
+    test('every Preview action is paid once (two uses = 60 coins)', () async {
       final coins = await fresh();
-      coins.buyPreview('puzzle:a:easy');
-      expect(coins.buyPreview('puzzle:a:easy'), isTrue);
-      expect(coins.buyPreview('puzzle:a:easy'), isTrue);
-      expect(coins.balance, CoinManager.startBalance - 10);
-      // Unlocked by video: opening it later is free as well.
-      RewardRules.unlockPreviewFromAd(coins, earned, 'level:3');
-      expect(coins.buyPreview('level:3'), isTrue);
-      expect(coins.balance, CoinManager.startBalance - 10);
+      coins.usePreview();
+      coins.usePreview();
+      expect(coins.balance, CoinManager.startBalance - 60);
+      expect(coins.history.length, 2);
     });
 
-    test('fewer than 10 coins: refused, nothing deducted, not unlocked', () async {
-      final coins = await fresh({'coins': '9'});
-      expect(coins.buyPreview('puzzle:b:hard'), isFalse);
-      expect(coins.balance, 9);
-      expect(coins.isPreviewUnlocked('puzzle:b:hard'), isFalse);
+    test('fewer than 30 coins: refused, nothing taken', () async {
+      final coins = await fresh({'coins': '29'});
+      expect(coins.usePreview(), isFalse);
+      expect(coins.balance, 29);
       expect(coins.history, isEmpty);
     });
 
-    test('cancel changes nothing (no call into the coin manager)', () async {
-      final coins = await fresh();
-      // The Cancel button only closes the popup; state stays the same.
-      expect(coins.balance, CoinManager.startBalance);
-      expect(coins.isPreviewUnlocked('puzzle:a:easy'), isFalse);
+    test('exactly 30 coins is enough and leaves 0', () async {
+      final coins = await fresh({'coins': '30'});
+      expect(coins.usePreview(), isTrue);
+      expect(coins.balance, 0);
     });
   });
 
-  group('puzzle completion reward', () {
-    test('paid once per completed game', () async {
+  group('Hint: 10 coins per use', () {
+    test('using Hint takes exactly 10 coins', () async {
       final coins = await fresh();
-      final reward = CoinManager.rewardFor(Difficulty.medium, 3);
-      bool pay() =>
-          coins.earn(reward, type: CoinTxType.puzzleComplete, reason: 'Completed', id: 'complete:x:medium:free::42');
-      expect(pay(), isTrue);
-      expect(pay(), isFalse); // double tap / reopened screen
-      expect(coins.balance, CoinManager.startBalance + reward);
+      expect(coins.useHint(puzzleId: 'b'), isTrue);
+      expect(coins.balance, CoinManager.startBalance - 10);
+      expect(coins.history.first.type, CoinTxType.hintPurchase);
+      expect(coins.history.first.deducted, 10);
     });
 
-    test('bigger puzzles and more stars give more coins', () {
-      expect(CoinManager.rewardFor(Difficulty.easy, 3), greaterThan(CoinManager.rewardFor(Difficulty.easy, 1)));
-      expect(CoinManager.rewardFor(Difficulty.expert, 1), greaterThan(CoinManager.rewardFor(Difficulty.easy, 3)));
-      expect(
-        CoinManager.rewardFor(Difficulty.medium, 2, daily: true),
-        CoinManager.rewardFor(Difficulty.medium, 2) + 20,
-      );
+    test('fewer than 10 coins: refused, nothing taken', () async {
+      final coins = await fresh({'coins': '9'});
+      expect(coins.useHint(), isFalse);
+      expect(coins.balance, 9);
+      expect(coins.history, isEmpty);
     });
+
+    test('hints can be bought until the balance runs out, never below 0', () async {
+      final coins = await fresh({'coins': '25'});
+      expect(coins.useHint(), isTrue);
+      expect(coins.useHint(), isTrue);
+      expect(coins.useHint(), isFalse);
+      expect(coins.balance, 5);
+    });
+  });
+
+  test('costs: preview 30, hint 10, locked picture 100', () {
+    expect(CoinManager.previewCost, 30);
+    expect(CoinManager.hintCost, 10);
+    expect(CoinManager.pictureCost, 100);
   });
 
   test('balance can never go below zero', () async {
@@ -144,20 +133,20 @@ void main() {
     expect(coins.balance, 5);
   });
 
-  test('balance, history, used ids and unlocks survive an app restart', () async {
+  test('balance, history and used ids survive an app restart', () async {
     SharedPreferences.setMockInitialValues({});
     final store = await LocalStore.open();
     final a = CoinManager(store);
     RewardRules.creditWatchReward(a, earned);
-    a.buyPreview('puzzle:a:easy', puzzleId: 'a');
+    a.usePreview(puzzleId: 'a');
+    a.useHint(puzzleId: 'a');
     await Future<void>.delayed(Duration.zero);
 
     final b = CoinManager(await LocalStore.open()); // "reopened app"
-    expect(b.balance, CoinManager.startBalance + 10 - 10);
-    expect(b.history.map((t) => t.amount), [-10, 10]);
-    expect(b.isPreviewUnlocked('puzzle:a:easy'), isTrue);
+    expect(b.balance, CoinManager.startBalance + 10 - 30 - 10);
+    expect(b.history.map((t) => t.amount), [-10, -30, 10]);
     expect(RewardRules.creditWatchReward(b, earned), isFalse, reason: 'same ad after restart');
-    expect(b.balance, CoinManager.startBalance);
+    expect(b.balance, CoinManager.startBalance - 30);
   });
 
   test('interstitials never change coins', () async {

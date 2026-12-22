@@ -22,9 +22,13 @@ class ProgressRepository extends ChangeNotifier {
   final List<CompletedRecord> _completed = [];
   late DailyState daily;
 
-  /// Pictures 1-4 of every category are open; each finished picture in a
-  /// category unlocks one more (plan: "unlock pictures by finishing puzzles").
-  static const int freePictures = 4;
+  /// Pictures 1-2 of every category are free; every other picture is opened
+  /// with coins (CoinManager.pictureCost each).
+  static const int freePictures = 2;
+
+  /// Tells whether a picture was bought with coins (wired to CoinManager).
+  bool Function(String pictureId) isBought = _never;
+  static bool _never(String _) => false;
 
   void _load() {
     final saves = _store.readMap(_savesKey) ?? const {};
@@ -74,9 +78,9 @@ class ProgressRepository extends ChangeNotifier {
   // ---- completed ----------------------------------------------------------------
   List<CompletedRecord> get completed => List.unmodifiable(_completed.reversed);
 
-  /// Records a finished puzzle. Returns pictures unlocked by it (count).
+  /// Records a finished puzzle. Returns pictures unlocked by it (always 0:
+  /// locked pictures are opened with coins).
   Future<int> addCompleted(CompletedRecord r, PictureInfo picture) async {
-    final before = completedDistinct(picture.categoryId);
     _completed.add(r);
     _saves.remove(r.config.saveId);
     if (r.config.mode == GameMode.daily) {
@@ -86,7 +90,7 @@ class ProgressRepository extends ChangeNotifier {
     await _store.writeJson(_completedKey, _completed.map((e) => e.toJson()).toList());
     await _persistSaves();
     notifyListeners();
-    return completedDistinct(picture.categoryId) - before;
+    return 0;
   }
 
   Future<void> deleteCompleted(CompletedRecord r) async {
@@ -101,13 +105,12 @@ class ProgressRepository extends ChangeNotifier {
       .toSet()
       .length;
 
+  /// Free pictures, bought pictures, and pictures already played (finished
+  /// or saved, e.g. from the Daily Puzzle) are open.
   bool isUnlocked(PictureInfo p) {
-    if (p.isUserPhoto) return true;
-    return p.index < freePictures || completedDistinct(p.categoryId) >= p.index - freePictures + 1;
+    if (p.isUserPhoto || p.index < freePictures || isBought(p.id)) return true;
+    return best(p.id) != null || saveForPicture(p.id) != null;
   }
-
-  /// How many more puzzles must be finished in the category to unlock [p].
-  int puzzlesToUnlock(PictureInfo p) => (p.index - freePictures + 1 - completedDistinct(p.categoryId)).clamp(0, 999);
 
   CompletedRecord? best(String pictureId) {
     CompletedRecord? b;

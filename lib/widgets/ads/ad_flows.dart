@@ -89,38 +89,34 @@ class AdFlows {
     }
   }
 
-  /// "WATCH AD – FREE PREVIEW". Returns true if the preview was unlocked.
-  /// Never touches coins.
-  static Future<bool> unlockPreviewWithAd(BuildContext context, String puzzleKey) async {
+  /// "WATCH AD INSTEAD" for a Preview or Hint: true only when the ad SDK
+  /// confirms the whole video was watched. Never touches coins.
+  static Future<bool> watchInsteadOfCoins(BuildContext context) async {
     if (busy.value) return false;
     busy.value = true;
     try {
       final r = await _watch(context);
-      if (r == null) return false;
-      return RewardRules.unlockPreviewFromAd(app.coins, r, puzzleKey);
+      return r != null && r.earned;
     } finally {
       busy.value = false;
     }
   }
 
-  /// "USE 10 COINS". Checks the balance first; shows the "not enough coins"
-  /// message (with a free watch-ad option) if it is too low. Returns true if
-  /// the preview is unlocked.
-  static Future<bool> unlockPreviewWithCoins(BuildContext context, String puzzleKey, {String? puzzleId}) async {
-    if (app.coins.buyPreview(puzzleKey, puzzleId: puzzleId)) return true;
-    if (!context.mounted) return false;
+  /// "Not enough coins! You need N coins to use [feature]." Offers the
+  /// rewarded video ("WATCH AD & EARN 10") as a way to earn more coins.
+  /// Takes no coins.
+  static Future<void> notEnoughCoins(BuildContext context, {required String feature, required int cost}) async {
     app.audio.denied();
     final watch = await showGameMessage(
       context,
       title: 'Not enough coins!',
-      message: 'Not enough coins! Watch an advertisement to unlock your preview for free.',
-      icon: Icons.monetization_on_rounded,
+      message: 'Not enough coins! You need $cost coins to use $feature.',
+      icon: Icons.savings_rounded,
       color: coinGold,
       okLabel: 'LATER',
-      actionLabel: 'WATCH AD – FREE',
+      actionLabel: 'WATCH AD & EARN ${CoinManager.rewardedAdCoins}',
       actionIcon: Icons.ondemand_video_rounded,
     );
-    if (!watch || !context.mounted) return false;
-    return unlockPreviewWithAd(context, puzzleKey);
+    if (watch && context.mounted) await watchForCoins(context);
   }
 }

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/app_state.dart';
-import '../../data/repositories/coin_manager.dart';
 import '../../data/repositories/swap_repository.dart';
 import '../../game_engine/controllers/puzzle_scoring_manager.dart';
 import '../../game_engine/swap/swap_engine.dart';
@@ -61,22 +60,8 @@ abstract class SwapSession {
 
   int stars(SwapSnapshot s);
 
-  /// Coins given for the last finish (shown on the win panel).
-  int coinsEarned = 0;
-
-  /// Identifies this puzzle (picture + size, or level) for the preview
-  /// unlock: once unlocked, its preview never costs again.
-  String get previewKey;
-
-  /// Picture id, for the coin history.
+  /// Picture id, for the coin history (Preview / Hint).
   String get puzzleId => picture.id;
-
-  /// Pays the completion reward once. [completionId] names this particular
-  /// game, so finishing it can never pay twice.
-  void payReward(int amount, {required CoinTxType type, required String completionId}) {
-    final paid = app.coins.earn(amount, type: type, reason: 'Completed $title', puzzleId: puzzleId, id: completionId);
-    coinsEarned = paid ? amount : 0;
-  }
 }
 
 /// A picture from a category (Free, Timed or Daily) at one of the four
@@ -107,8 +92,6 @@ class PuzzleSwapSession extends SwapSession {
   int? get countdownSeconds => config.mode == GameMode.timed ? d.targetSeconds : null;
   @override
   int get seed => config.seed;
-  @override
-  String get previewKey => 'puzzle:${picture.id}:${d.name}';
 
   @override
   SwapSnapshot? get resume {
@@ -159,16 +142,11 @@ class PuzzleSwapSession extends SwapSession {
       completedAt: DateTime.now(),
     );
     final unlocked = await app.progress.addCompleted(record, picture);
-    payReward(
-      CoinManager.rewardFor(d, record.stars, daily: config.mode == GameMode.daily),
-      type: CoinTxType.puzzleComplete,
-      completionId: 'complete:${picture.id}:${d.name}:${config.mode.name}:${config.dailyDate ?? ''}:${config.seed}',
-    );
+    // Completing a puzzle never adds coins: the balance stays as it is.
     app.ads.markPuzzleCompleted(); // an interstitial may show before the next puzzle
     if (context.mounted) {
-      Navigator.of(context).pushReplacement(
-        GameRoute(ResultScreen(record: record, picture: picture, unlocked: unlocked, coinsEarned: coinsEarned)),
-      );
+      Navigator.of(context)
+          .pushReplacement(GameRoute(ResultScreen(record: record, picture: picture, unlocked: unlocked)));
     }
     return false;
   }
@@ -196,11 +174,6 @@ class LevelSwapSession extends SwapSession {
   String get subtitle => picture.title;
   @override
   late final int seed = level * 7919 + DateTime.now().millisecondsSinceEpoch;
-  @override
-  String get previewKey => 'level:$level';
-
-  /// One id per opened game, so a finished level pays once.
-  final String _runId = '${DateTime.now().microsecondsSinceEpoch}';
 
   bool get hasNext => level < SwapRepository.levelCount;
 
@@ -222,7 +195,7 @@ class LevelSwapSession extends SwapSession {
   Future<bool> finish(BuildContext context, SwapSnapshot s) async {
     final st = stars(s);
     await app.swap.complete(level, st);
-    payReward(CoinManager.levelReward(st), type: CoinTxType.levelComplete, completionId: 'level:$level:$_runId');
+    // Completing a level never adds coins: the balance stays as it is.
     app.ads.markPuzzleCompleted(); // an interstitial may show before the next level
     return true;
   }

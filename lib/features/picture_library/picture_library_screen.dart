@@ -4,8 +4,11 @@ import '../../core/routes/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/app_state.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/coin_manager.dart';
 import '../../game_engine/services/puzzle_image_loader.dart';
 import '../../models/category_model.dart';
+import '../../widgets/ads/ad_dialogs.dart';
+import '../../widgets/ads/ad_flows.dart';
 import '../../widgets/buttons/button_3d.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
@@ -56,7 +59,9 @@ class _PictureLibraryScreenState extends State<PictureLibraryScreen> {
                 children: [
                   ScreenHeader(
                     title: current?.name ?? 'Pictures',
-                    subtitle: isPhotos ? 'Your photos stay on this phone' : 'Finish puzzles to unlock more',
+                    subtitle: isPhotos
+                        ? 'Your photos stay on this phone'
+                        : '2 free · unlock more with ${CoinManager.pictureCost} coins',
                   ),
                   SizedBox(
                     height: 46,
@@ -142,13 +147,8 @@ class _PictureTile extends StatelessWidget {
       onLongPress: onLongPress,
       onTap: () {
         if (!unlocked) {
-          app.audio.denied();
-          final n = app.progress.puzzlesToUnlock(picture);
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text('Finish $n more ${n == 1 ? 'puzzle' : 'puzzles'} in this category to unlock')),
-            );
+          app.audio.tap();
+          unlockPictureWithCoins(context, picture);
           return;
         }
         app.audio.tap();
@@ -177,6 +177,8 @@ class _PictureTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text('LOCKED', style: AppText.display(15)),
+                    const SizedBox(height: 6),
+                    CoinBadge(text: '${CoinManager.pictureCost}', size: 14),
                   ],
                 ),
               ),
@@ -319,3 +321,93 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
       builder: (_) => _ConfirmDialog(title: title, message: message, okLabel: okLabel),
     ) ??
     false;
+
+/// Locked picture tapped: asks "Unlock for 100 coins?". Only after YES are
+/// the coins taken and the picture opened. Not enough coins: offers a
+/// rewarded video to earn more (no coins are taken).
+Future<void> unlockPictureWithCoins(BuildContext context, PictureInfo picture) async {
+  final yes = await showPictureUnlockDialog(context, picture);
+  if (!yes || !context.mounted) return;
+  if (app.coins.buyPicture(picture.id, title: picture.title)) {
+    app.audio.complete();
+    await showGameMessage(
+      context,
+      title: 'Picture unlocked!',
+      message: '"${picture.title}" is open. Have fun!',
+      icon: Icons.lock_open_rounded,
+      color: AppColors.green,
+      okLabel: 'PLAY',
+    );
+    if (context.mounted) await AppRoutes.sizeSelect(context, picture);
+    return;
+  }
+  app.audio.denied();
+  final need = CoinManager.pictureCost - app.coins.balance;
+  final watch = await showGameMessage(
+    context,
+    title: 'Not enough coins!',
+    message:
+        'You need $need more coins to open this picture. Watch an ad to earn ${CoinManager.rewardedAdCoins} coins.',
+    icon: Icons.savings_rounded,
+    color: coinGold,
+    okLabel: 'LATER',
+    actionLabel: 'WATCH AD & EARN',
+    actionIcon: Icons.ondemand_video_rounded,
+  );
+  if (watch && context.mounted) await AdFlows.watchForCoins(context);
+}
+
+/// "Unlock Picture?" popup: picture, price, balance, YES / CANCEL.
+Future<bool> showPictureUnlockDialog(BuildContext context, PictureInfo picture) async {
+  final r = await showDialog<bool>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.6),
+    builder: (ctx) => GamePopup(
+      icon: Icons.lock_open_rounded,
+      iconColor: AppColors.blue,
+      title: 'Unlock Picture?',
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            height: 120,
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: PictureThumb(picture: picture),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        popupText('Open "${picture.title}" for ${CoinManager.pictureCost} coins?'),
+        const SizedBox(height: 6),
+        ListenableBuilder(
+          listenable: app.coins,
+          builder: (context, _) => Text(
+            'You have ${app.coins.balance} coins',
+            style: AppText.body(13, weight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.85)),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Button3D(
+          label: 'YES',
+          icon: Icons.check_rounded,
+          color: AppColors.green,
+          height: 58,
+          width: double.infinity,
+          trailing: CoinBadge(text: '-${CoinManager.pictureCost}'),
+          onTap: () => Navigator.of(ctx).pop(true),
+        ),
+        const SizedBox(height: 10),
+        Button3D(
+          label: 'CANCEL',
+          icon: Icons.close_rounded,
+          color: const Color(0xFF7A72B8),
+          height: 46,
+          width: double.infinity,
+          onTap: () => Navigator.of(ctx).pop(false),
+        ),
+      ],
+    ),
+  );
+  return r ?? false;
+}

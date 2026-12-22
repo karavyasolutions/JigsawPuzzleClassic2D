@@ -62,9 +62,9 @@ enum Difficulty {
   };
 
   String get helpsText => switch (this) {
-    Difficulty.easy => 'Big tiles · 5 hints',
-    Difficulty.medium => '4 x 6 tiles · 3 hints',
-    Difficulty.hard => '6 x 8 tiles · preview only',
+    Difficulty.easy => '3 x 4 tiles · big pieces',
+    Difficulty.medium => '4 x 6 tiles',
+    Difficulty.hard => '6 x 8 tiles',
     Difficulty.expert => '8 x 8 tiles · pinch to zoom',
   };
 
