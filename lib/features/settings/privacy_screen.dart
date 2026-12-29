@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
 
@@ -101,6 +102,7 @@ class PrivacyScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const BannerAdSlot(),
             ],
           ),
         ),

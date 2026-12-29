@@ -34,11 +34,13 @@ class AdFlows {
       }
       if (!context.mounted) return null;
       if (!ok) {
+        final reason = await ads.whyNoVideo();
+        if (!context.mounted) return null;
         await showGameMessage(
           context,
           title: 'No video right now',
-          message: 'We could not load a video. Check your internet connection and try again in a moment.',
-          icon: Icons.wifi_off_rounded,
+          message: reason.playerMessage,
+          icon: reason == NoVideoReason.offline ? Icons.wifi_off_rounded : Icons.ondemand_video_rounded,
           color: AppColors.red,
         );
         return null;
@@ -64,7 +66,7 @@ class AdFlows {
           context,
           title: 'No video right now',
           message: 'The video could not be played. Please try again in a moment.',
-          icon: Icons.wifi_off_rounded,
+          icon: Icons.ondemand_video_rounded,
           color: AppColors.red,
         );
       case RewardOutcome.busy:

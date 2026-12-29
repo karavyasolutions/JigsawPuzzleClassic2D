@@ -59,8 +59,8 @@ only show test ads.
 
 | Where | Ad |
 |---|---|
-| Home, Categories, My Puzzles (bottom) | Banner (takes no space until loaded) |
-| Before the next puzzle / level after a completed one (Play next, Play again, Next level, or starting any game later) | Interstitial, at most one per completed puzzle, never during play, never pays coins |
+| Bottom of every screen except the splash | Banner (takes no space until loaded; small 320 x 50 on the game screen, hidden there on short landscape screens) |
+| Before the next puzzle / level after a completed one (Play next, Play again, Next level, or starting any game later) | Interstitial, once every 5 completed games (`AdConfig.gamesPerInterstitial`, count is saved), never during play, never pays coins |
 | "WATCH AD & EARN" (Home, Categories, Coins screen) | Rewarded video: +10 coins only when the SDK confirms the reward |
 | Preview button in a game | Popup: watch a rewarded video (free), pay 10 coins, or cancel |
 

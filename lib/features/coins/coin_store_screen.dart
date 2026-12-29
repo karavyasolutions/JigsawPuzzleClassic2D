@@ -5,6 +5,7 @@ import '../../data/app_state.dart';
 import '../../data/repositories/coin_manager.dart';
 import '../../widgets/ads/ad_dialogs.dart';
 import '../../widgets/ads/watch_ad_button.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
 
@@ -62,6 +63,7 @@ class CoinStoreScreen extends StatelessWidget {
                   },
                 ),
               ),
+              const BannerAdSlot(),
             ],
           ),
         ),

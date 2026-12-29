@@ -77,8 +77,8 @@ class AppRoutes {
     return play(context, save.config, picture, save: save, replace: replace);
   }
 
-  /// Opens the game. If a puzzle was completed since the last ad, one
-  /// interstitial shows first (never during play, never paying coins).
+  /// Opens the game. After every 5 completed games, one interstitial shows
+  /// first (never during play, never paying coins).
   static Future<void> play(
     BuildContext context,
     PuzzleConfig config,

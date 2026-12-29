@@ -49,6 +49,9 @@ class AdConfig {
   /// Ads run on Android only (not in unit tests or other platforms).
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
+  /// One full-screen ad after this many completed games.
+  static const gamesPerInterstitial = 5;
+
   /// How long a tap on "watch ad" waits for a video to load before giving up.
   static const rewardedLoadTimeout = Duration(seconds: 12);
 }

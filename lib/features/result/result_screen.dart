@@ -12,6 +12,7 @@ import '../../models/category_model.dart';
 import '../../models/progress_model.dart';
 import '../../models/puzzle_model.dart';
 import '../../widgets/buttons/button_3d.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
 import '../my_puzzles/my_puzzles_screen.dart';
@@ -94,59 +95,67 @@ class _ResultScreenState extends State<ResultScreen> with TickerProviderStateMix
       },
       child: Scaffold(
         body: GameBackground(
-          child: Stack(
-            children: [
-              SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final landscape = box.maxWidth > box.maxHeight * 1.1;
-                    final picture = _picture();
-                    final details = _details(r, next);
-                    if (landscape) {
-                      return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
+          // The banner is outside the Stack: confetti must not cover an ad.
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: Stack(
+                    children: [
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final landscape = box.maxWidth > box.maxHeight * 1.1;
+                          final picture = _picture();
+                          final details = _details(r, next);
+                          if (landscape) {
+                            return Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
                                 children: [
-                                  _title(),
-                                  const SizedBox(height: 10),
-                                  Flexible(child: picture),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        _title(),
+                                        const SizedBox(height: 10),
+                                        Flexible(child: picture),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 20),
+                                  Expanded(child: SingleChildScrollView(child: details)),
                                 ],
                               ),
+                            );
+                          }
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 480),
+                                child: Column(
+                                  children: [
+                                    _title(),
+                                    const SizedBox(height: 14),
+                                    picture,
+                                    const SizedBox(height: 14),
+                                    details,
+                                  ],
+                                ),
+                              ),
                             ),
-                            const SizedBox(width: 20),
-                            Expanded(child: SingleChildScrollView(child: details)),
-                          ],
-                        ),
-                      );
-                    }
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 480),
-                          child: Column(
-                            children: [
-                              _title(),
-                              const SizedBox(height: 14),
-                              picture,
-                              const SizedBox(height: 14),
-                              details,
-                            ],
-                          ),
-                        ),
+                          );
+                        },
                       ),
-                    );
-                  },
+                      IgnorePointer(
+                        child: CustomPaint(size: Size.infinite, painter: _ConfettiPainter(_confetti)),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              IgnorePointer(
-                child: CustomPaint(size: Size.infinite, painter: _ConfettiPainter(_confetti)),
-              ),
-            ],
+                const BannerAdSlot(),
+              ],
+            ),
           ),
         ),
       ),

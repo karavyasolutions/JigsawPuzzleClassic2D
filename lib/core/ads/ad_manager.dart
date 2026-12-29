@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io' show InternetAddress;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../../data/local/local_store.dart';
 import 'ad_config.dart';
 import 'reward_rules.dart';
 
@@ -11,7 +13,8 @@ import 'reward_rules.dart';
 ///
 /// * Banner ads are created by `BannerAdSlot`, which asks [canShowAds].
 /// * One interstitial is kept preloaded. It is only shown by
-///   [beforeNextPuzzle], after a puzzle was completed, and never pays coins.
+///   [beforeNextPuzzle], once every [AdConfig.gamesPerInterstitial]
+///   completed games, and never pays coins.
 /// * One rewarded video is kept preloaded for [showRewarded]. The result says
 ///   whether the SDK confirmed the reward; coins are handled by the caller
 ///   through `RewardRules`.
@@ -36,14 +39,54 @@ class AdManager extends ChangeNotifier {
   bool _interstitialLoading = false;
   int _interstitialFails = 0;
   Timer? _interstitialRetry;
-  bool _interstitialDue = false;
+
+  static const _gamesKey = 'ads_games_since_interstitial';
+  LocalStore? _store;
+  int _gamesSinceAd = 0;
+
+  /// Games completed since the last full-screen ad.
+  int get gamesSinceInterstitial => _gamesSinceAd;
+
+  /// True once enough games are completed for the next full-screen ad.
+  bool get interstitialDue => _gamesSinceAd >= AdConfig.gamesPerInterstitial;
+
+  /// Keeps the completed-games count when the app is closed and reopened.
+  void attachStore(LocalStore store) {
+    _store = store;
+    _gamesSinceAd = int.tryParse(store.getString(_gamesKey) ?? '') ?? 0;
+  }
+
+  void _setGames(int n) {
+    _gamesSinceAd = n;
+    _store?.setString(_gamesKey, '$n');
+  }
 
   RewardedAd? _rewarded;
   DateTime? _rewardedAt;
   String? _rewardedEventId;
   Completer<bool>? _rewardedLoad;
+  DateTime _rewardedLoadStart = DateTime(0);
+
+  // On a bad connection a request can hang for a minute. After this long, a
+  // new tap starts a fresh request instead of waiting for the stuck one.
+  static const _stuckAfter = Duration(seconds: 10);
   int _rewardedFails = 0;
   Timer? _rewardedRetry;
+
+  /// Why no rewarded video could be loaded. Offline, the SDK can hang without
+  /// reporting any error, so the connection is then checked directly.
+  Future<NoVideoReason> whyNoVideo() async {
+    if (_noVideoReason == NoVideoReason.offline) return NoVideoReason.offline;
+    try {
+      await InternetAddress.lookup('googleads.g.doubleclick.net').timeout(const Duration(seconds: 3));
+      return NoVideoReason.noVideo;
+    } catch (_) {
+      return NoVideoReason.offline;
+    }
+  }
+
+  NoVideoReason _noVideoReason = NoVideoReason.noVideo;
+
   int _eventCounter = 0;
 
   final Completer<void> _initDone = Completer<void>();
@@ -153,42 +196,47 @@ class AdManager extends ChangeNotifier {
     );
   }
 
-  /// Call when a puzzle or level has just been completed. The next call to
-  /// [beforeNextPuzzle] will then show one interstitial.
-  void markPuzzleCompleted() => _interstitialDue = true;
+  /// Call when a puzzle or level has just been completed. After every
+  /// [AdConfig.gamesPerInterstitial] of them, [beforeNextPuzzle] shows one
+  /// interstitial.
+  void markPuzzleCompleted() {
+    _setGames(_gamesSinceAd + 1);
+    _loadInterstitial(); // replaces an ad that expired while playing
+  }
 
   /// True when [beforeNextPuzzle] is about to show an ad, so the UI can
   /// first tell the player that an advertisement is coming (Families policy:
   /// ads must be clearly different from the game).
   bool get interstitialWillShow {
     final ad = _interstitial;
-    return _interstitialDue &&
+    return interstitialDue &&
         _ready &&
         !_fullscreen &&
         ad != null &&
         DateTime.now().difference(_interstitialAt!) < _maxAge;
   }
 
-  /// Shows one interstitial if a puzzle was completed since the last one,
-  /// and returns when it is closed. Returns at once if none is due or none
-  /// is loaded, so starting the next puzzle never waits on the network.
+  /// Shows one interstitial if enough games were completed since the last
+  /// one, and returns when it is closed. Returns at once if none is due or
+  /// none is loaded, so starting the next puzzle never waits on the network;
+  /// an ad that was due but not loaded stays due for the next start.
   /// Never gives coins.
   Future<void> beforeNextPuzzle() async {
-    if (!_interstitialDue) return;
-    _interstitialDue = false; // one ad per transition, even on double taps
+    if (!interstitialDue) return;
     final ad = _interstitial;
     final fresh = ad != null && DateTime.now().difference(_interstitialAt!) < _maxAge;
     if (!_ready || _fullscreen || !fresh) {
       _loadInterstitial();
       return;
     }
-    _interstitial = null;
+    _interstitial = null; // one ad per transition, even on double taps
     final closed = Completer<void>();
     void finish() {
       if (!closed.isCompleted) closed.complete();
     }
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) => _setGames(0),
       onAdDismissedFullScreenContent: (a) {
         a.dispose();
         finish();
@@ -218,27 +266,40 @@ class AdManager extends ChangeNotifier {
 
   void _loadRewarded() {
     if (!_ready) return;
-    if (_rewardedLoad != null && !_rewardedLoad!.isCompleted) return;
+    final pending = _rewardedLoad != null && !_rewardedLoad!.isCompleted;
+    if (pending && DateTime.now().difference(_rewardedLoadStart) < _stuckAfter) return;
     if (rewardedReady) return;
     _rewarded?.dispose();
     _rewarded = null;
     _rewardedRetry?.cancel();
+    _noVideoReason = NoVideoReason.noVideo;
+    _rewardedLoadStart = DateTime.now();
     final load = _rewardedLoad = Completer<bool>();
     RewardedAd.load(
       adUnitId: AdConfig.rewardedId,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
+          if (rewardedReady) {
+            ad.dispose(); // a stuck request that answered late; one is enough
+            return;
+          }
           _rewardedFails = 0;
+          _rewardedRetry?.cancel();
           _rewarded = ad;
           _rewardedAt = DateTime.now();
           _rewardedEventId = _nextEventId();
-          load.complete(true);
+          // Also wakes a tap that waits on a newer request.
+          for (final l in {load, _rewardedLoad!}) {
+            if (!l.isCompleted) l.complete(true);
+          }
           notifyListeners();
         },
         onAdFailedToLoad: (err) {
-          debugPrint('Ads: rewarded failed to load: ${err.message}');
-          load.complete(false);
+          debugPrint('Ads: rewarded failed to load (code ${err.code}): ${err.message}');
+          if (!load.isCompleted) load.complete(false);
+          if (load != _rewardedLoad) return; // replaced by a newer request
+          _noVideoReason = NoVideoReason.fromLoadError(err.code, err.message);
           _rewardedRetry = Timer(_backoff(_rewardedFails++), _loadRewarded);
         },
       ),

@@ -6,6 +6,7 @@ import '../../data/app_state.dart';
 import '../../models/category_model.dart';
 import '../../models/puzzle_model.dart';
 import '../../widgets/buttons/button_3d.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/grid_lines.dart';
 import '../../widgets/common/ui_kit.dart';
@@ -123,6 +124,7 @@ class _SizeSelectScreenState extends State<SizeSelectScreen> {
                   },
                 ),
               ),
+              const BannerAdSlot(),
             ],
           ),
         ),

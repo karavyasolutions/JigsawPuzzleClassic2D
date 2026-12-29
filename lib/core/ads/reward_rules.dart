@@ -18,6 +18,29 @@ enum RewardOutcome {
   busy,
 }
 
+/// Why no rewarded video could be loaded.
+enum NoVideoReason {
+  /// The phone could not reach the ad server.
+  offline,
+
+  /// Connected, but there is no video to show (no fill, too slow, other).
+  noVideo;
+
+  /// Sorts a Google Mobile Ads (Android) load error. Code 2 is a network
+  /// error; without DNS the SDK reports code 0 with a "connecting" message.
+  static NoVideoReason fromLoadError(int code, String message) {
+    final m = message.toLowerCase();
+    final network = code == 2 || m.contains('unable to resolve host') || m.contains('connecting to ad server');
+    return network ? offline : noVideo;
+  }
+
+  /// Text for the "no video" popup.
+  String get playerMessage => switch (this) {
+    offline => 'We could not load a video. Check your internet connection and try again in a moment.',
+    noVideo => 'No video is available right now. Please try again later.',
+  };
+}
+
 class RewardedResult {
   const RewardedResult(this.outcome, {this.eventId});
 

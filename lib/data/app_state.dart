@@ -26,6 +26,7 @@ class AppState {
   Future<void> init() async {
     if (_ready) return;
     store = await LocalStore.open();
+    ads.attachStore(store);
     settings = SettingsRepository(store);
     progress = ProgressRepository(store);
     swap = SwapRepository(store);

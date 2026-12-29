@@ -10,6 +10,7 @@ import '../../models/category_model.dart';
 import '../../widgets/ads/ad_dialogs.dart';
 import '../../widgets/ads/ad_flows.dart';
 import '../../widgets/buttons/button_3d.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
 import 'photo_puzzle.dart';
@@ -122,6 +123,7 @@ class _PictureLibraryScreenState extends State<PictureLibraryScreen> {
                       },
                     ),
                   ),
+                  const BannerAdSlot(),
                 ],
               );
             },

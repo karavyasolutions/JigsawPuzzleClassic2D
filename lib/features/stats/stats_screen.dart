@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/seeded_random.dart';
 import '../../data/app_state.dart';
 import '../../models/puzzle_model.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
 
@@ -94,6 +95,7 @@ class StatsScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              const BannerAdSlot(),
             ],
           ),
         ),

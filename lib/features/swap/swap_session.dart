@@ -143,7 +143,7 @@ class PuzzleSwapSession extends SwapSession {
     );
     final unlocked = await app.progress.addCompleted(record, picture);
     // Completing a puzzle never adds coins: the balance stays as it is.
-    app.ads.markPuzzleCompleted(); // an interstitial may show before the next puzzle
+    app.ads.markPuzzleCompleted(); // every 5th: full-screen ad before the next puzzle
     if (context.mounted) {
       Navigator.of(context)
           .pushReplacement(GameRoute(ResultScreen(record: record, picture: picture, unlocked: unlocked)));
@@ -196,7 +196,7 @@ class LevelSwapSession extends SwapSession {
     final st = stars(s);
     await app.swap.complete(level, st);
     // Completing a level never adds coins: the balance stays as it is.
-    app.ads.markPuzzleCompleted(); // an interstitial may show before the next level
+    app.ads.markPuzzleCompleted(); // every 5th: full-screen ad before the next level
     return true;
   }
 }

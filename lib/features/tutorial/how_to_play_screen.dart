@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/app_state.dart';
 import '../../game_engine/services/puzzle_image_loader.dart';
 import '../../widgets/buttons/button_3d.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
 
@@ -80,66 +81,73 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> with TickerProviderSt
       body: GameBackground(
         bright: true,
         child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final demoH = math.min(300.0, box.maxHeight * 0.42);
-              return SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: Column(
-                      children: [
-                        const OutlinedTitle('HOW TO PLAY', size: 40),
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          height: demoH,
-                          child: Center(
-                            child: AspectRatio(aspectRatio: 4 / 3, child: _demo()),
+          child: Column(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final demoH = math.min(300.0, box.maxHeight * 0.42);
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: Column(
+                            children: [
+                              const OutlinedTitle('HOW TO PLAY', size: 40),
+                              const SizedBox(height: 14),
+                              SizedBox(
+                                height: demoH,
+                                child: Center(
+                                  child: AspectRatio(aspectRatio: 4 / 3, child: _demo()),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              for (var i = 0; i < steps.length; i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: _StepRow(
+                                    text: steps[i],
+                                    active: i == _step || (i == 2 && _solved),
+                                    done: _solved || i < _step,
+                                  ),
+                                ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Tap a tile, then tap another, to swap without dragging.\nUse two fingers to zoom on big puzzles.',
+                                textAlign: TextAlign.center,
+                                style: AppText.body(14, weight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 18),
+                              Button3D(
+                                label: 'GOT IT',
+                                icon: Icons.check_rounded,
+                                color: AppColors.green,
+                                height: 62,
+                                width: double.infinity,
+                                onTap: _done,
+                              ),
+                              if (_solved) ...[
+                                const SizedBox(height: 10),
+                                Button3D(
+                                  label: 'TRY AGAIN',
+                                  icon: Icons.refresh_rounded,
+                                  color: AppColors.orange,
+                                  height: 50,
+                                  width: 220,
+                                  onTap: _reset,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        for (var i = 0; i < steps.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: _StepRow(
-                              text: steps[i],
-                              active: i == _step || (i == 2 && _solved),
-                              done: _solved || i < _step,
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Tap a tile, then tap another, to swap without dragging.\nUse two fingers to zoom on big puzzles.',
-                          textAlign: TextAlign.center,
-                          style: AppText.body(14, weight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 18),
-                        Button3D(
-                          label: 'GOT IT',
-                          icon: Icons.check_rounded,
-                          color: AppColors.green,
-                          height: 62,
-                          width: double.infinity,
-                          onTap: _done,
-                        ),
-                        if (_solved) ...[
-                          const SizedBox(height: 10),
-                          Button3D(
-                            label: 'TRY AGAIN',
-                            icon: Icons.refresh_rounded,
-                            color: AppColors.orange,
-                            height: 50,
-                            width: 220,
-                            onTap: _reset,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
+              ),
+              const BannerAdSlot(),
+            ],
           ),
         ),
       ),

@@ -149,10 +149,42 @@ void main() {
     expect(b.balance, CoinManager.startBalance - 30);
   });
 
+  test('full-screen ad is due after every 5 completed games, also across restarts', () async {
+    SharedPreferences.setMockInitialValues({});
+    final ads = AdManager()..attachStore(await LocalStore.open());
+    for (var i = 0; i < 4; i++) {
+      ads.markPuzzleCompleted();
+      expect(ads.interstitialDue, isFalse);
+    }
+    final reopened = AdManager()..attachStore(await LocalStore.open());
+    expect(reopened.gamesSinceInterstitial, 4);
+    reopened.markPuzzleCompleted();
+    expect(reopened.interstitialDue, isTrue);
+    // No ad loaded: the game goes on and the ad stays due.
+    await reopened.beforeNextPuzzle();
+    expect(reopened.interstitialDue, isTrue);
+  });
+
+  test('"no video" popup blames the internet only for real connection errors', () {
+    NoVideoReason of(int code, String m) => NoVideoReason.fromLoadError(code, m);
+    expect(of(2, 'Network error.'), NoVideoReason.offline);
+    // Seen on a phone without internet: code 0, not 2.
+    expect(
+      of(0, 'Error while connecting to ad server: Unable to resolve host "googleads.g.doubleclick.net"'),
+      NoVideoReason.offline,
+    );
+    expect(of(3, 'No fill.'), NoVideoReason.noVideo);
+    expect(of(1, 'Too many recently failed requests for ad unit ID'), NoVideoReason.noVideo);
+    expect(NoVideoReason.noVideo.playerMessage, isNot(contains('internet')));
+    expect(NoVideoReason.offline.playerMessage, contains('internet'));
+  });
+
   test('interstitials never change coins', () async {
     final coins = await fresh();
     final ads = AdManager(); // not on Android: no SDK, nothing shown
-    ads.markPuzzleCompleted();
+    for (var i = 0; i < 5; i++) {
+      ads.markPuzzleCompleted();
+    }
     await ads.beforeNextPuzzle();
     await ads.beforeNextPuzzle();
     expect(coins.balance, CoinManager.startBalance);

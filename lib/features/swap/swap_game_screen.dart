@@ -15,6 +15,7 @@ import '../../game_engine/services/puzzle_image_loader.dart';
 import '../../game_engine/swap/swap_engine.dart';
 import '../../widgets/ads/ad_dialogs.dart';
 import '../../widgets/ads/ad_flows.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/buttons/button_3d.dart';
 import '../../widgets/common/game_background.dart' show GameBackground, miniPiecePath;
 import '../../widgets/common/ui_kit.dart';
@@ -605,7 +606,7 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
   bool _leaving = false;
 
   /// NEXT LEVEL / PLAY AGAIN after a win. An interstitial may show first
-  /// (one per completed level, handled by AppRoutes.playLevel).
+  /// (once every 5 completed games, handled by AppRoutes.playLevel).
   void _playLevel(int level) {
     if (_leaving) return;
     _leaving = true;
@@ -639,62 +640,74 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
         body: GameBackground(
           animate: false,
           bright: true,
+          // The banner is outside the Stack: overlays must not cover an ad.
           child: SafeArea(
-            child: Stack(
+            child: Column(
               children: [
-                Column(
-                  children: [
-                    _topBar(),
-                    _tools(),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-                        child: image == null
-                            ? Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const CircularProgressIndicator(color: Colors.white),
-                                    const SizedBox(height: 14),
-                                    Text('Cutting ${engine.count} tiles...', style: AppText.display(20)),
-                                  ],
-                                ),
-                              )
-                            : LayoutBuilder(
-                                builder: (context, box) {
-                                  final size = box.biggest;
-                                  const frame = 18.0;
-                                  const aspect = puzzleAspect;
-                                  var w = size.width - frame * 2;
-                                  var h = w / aspect;
-                                  if (h > size.height - frame * 2) {
-                                    h = size.height - frame * 2;
-                                    w = h * aspect;
-                                  }
-                                  final nb = Rect.fromCenter(center: size.center(Offset.zero), width: w, height: h);
-                                  if (nb != base) {
-                                    base = nb;
-                                    _clampPan();
-                                  }
-                                  return Listener(
-                                    behavior: HitTestBehavior.opaque,
-                                    onPointerDown: _down,
-                                    onPointerMove: _move,
-                                    onPointerUp: _up,
-                                    onPointerCancel: _up,
-                                    child: RepaintBoundary(
-                                      child: CustomPaint(size: size, painter: _SwapPainter(this)),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Column(
+                        children: [
+                          _topBar(),
+                          _tools(),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
+                              child: image == null
+                                  ? Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const CircularProgressIndicator(color: Colors.white),
+                                          const SizedBox(height: 14),
+                                          Text('Cutting ${engine.count} tiles...', style: AppText.display(20)),
+                                        ],
+                                      ),
+                                    )
+                                  : LayoutBuilder(
+                                      builder: (context, box) {
+                                        final size = box.biggest;
+                                        const frame = 18.0;
+                                        const aspect = puzzleAspect;
+                                        var w = size.width - frame * 2;
+                                        var h = w / aspect;
+                                        if (h > size.height - frame * 2) {
+                                          h = size.height - frame * 2;
+                                          w = h * aspect;
+                                        }
+                                        final nb = Rect.fromCenter(
+                                          center: size.center(Offset.zero),
+                                          width: w,
+                                          height: h,
+                                        );
+                                        if (nb != base) {
+                                          base = nb;
+                                          _clampPan();
+                                        }
+                                        return Listener(
+                                          behavior: HitTestBehavior.opaque,
+                                          onPointerDown: _down,
+                                          onPointerMove: _move,
+                                          onPointerUp: _up,
+                                          onPointerCancel: _up,
+                                          child: RepaintBoundary(
+                                            child: CustomPaint(size: size, painter: _SwapPainter(this)),
+                                          ),
+                                        );
+                                      },
                                     ),
-                                  );
-                                },
-                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      if (preview) _previewOverlay(),
+                      if (paused) _pauseOverlay(),
+                      if (showWin) _winOverlay(),
+                    ],
+                  ),
                 ),
-                if (preview) _previewOverlay(),
-                if (paused) _pauseOverlay(),
-                if (showWin) _winOverlay(),
+                const BannerAdSlot(compact: true),
               ],
             ),
           ),
@@ -939,64 +952,66 @@ class _SwapGameScreenState extends State<SwapGameScreen> with SingleTickerProvid
         color: Colors.black.withValues(alpha: 0.45),
         alignment: Alignment.center,
         padding: const EdgeInsets.all(24),
-        child: PopIn(
-          child: Panel3D(
-            color: const Color(0xFF2F6FE0),
-            glow: AppColors.yellow,
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const FittedBox(fit: BoxFit.scaleDown, child: OutlinedTitle('CONGRATULATIONS!', size: 34)),
-                const SizedBox(height: 10),
-                StarRow(stars: stars, size: 46),
-                const SizedBox(height: 12),
-                Text(
-                  '${s.title} complete in ${engine.moves} moves',
-                  textAlign: TextAlign.center,
-                  style: AppText.body(16, weight: FontWeight.w600),
-                ),
-                const SizedBox(height: 20),
-                if (hasNext) ...[
-                  Button3D(
-                    label: 'NEXT LEVEL',
-                    icon: Icons.play_arrow_rounded,
-                    color: AppColors.green,
-                    height: 62,
-                    width: 260,
-                    onTap: _nextLevel,
-                  ),
+        child: SingleChildScrollView(
+          child: PopIn(
+            child: Panel3D(
+              color: const Color(0xFF2F6FE0),
+              glow: AppColors.yellow,
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const FittedBox(fit: BoxFit.scaleDown, child: OutlinedTitle('CONGRATULATIONS!', size: 34)),
+                  const SizedBox(height: 10),
+                  StarRow(stars: stars, size: 46),
                   const SizedBox(height: 12),
-                ],
-                if (s is LevelSwapSession) ...[
+                  Text(
+                    '${s.title} complete in ${engine.moves} moves',
+                    textAlign: TextAlign.center,
+                    style: AppText.body(16, weight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 20),
+                  if (hasNext) ...[
+                    Button3D(
+                      label: 'NEXT LEVEL',
+                      icon: Icons.play_arrow_rounded,
+                      color: AppColors.green,
+                      height: 62,
+                      width: 260,
+                      onTap: _nextLevel,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (s is LevelSwapSession) ...[
+                    Button3D(
+                      label: 'PLAY AGAIN',
+                      icon: Icons.replay_rounded,
+                      color: AppColors.orange,
+                      height: 50,
+                      width: 260,
+                      onTap: () => _playLevel(s.level),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Button3D(
-                    label: 'PLAY AGAIN',
-                    icon: Icons.replay_rounded,
-                    color: AppColors.orange,
+                    label: 'LEVELS',
+                    icon: Icons.grid_view_rounded,
+                    color: AppColors.purple,
                     height: 50,
                     width: 260,
-                    onTap: () => _playLevel(s.level),
+                    onTap: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(height: 12),
+                  Button3D(
+                    label: 'HOME',
+                    icon: Icons.home_rounded,
+                    color: AppColors.purple,
+                    height: 50,
+                    width: 260,
+                    onTap: () => AppRoutes.home(context),
+                  ),
                 ],
-                Button3D(
-                  label: 'LEVELS',
-                  icon: Icons.grid_view_rounded,
-                  color: AppColors.purple,
-                  height: 50,
-                  width: 260,
-                  onTap: () => Navigator.of(context).pop(),
-                ),
-                const SizedBox(height: 12),
-                Button3D(
-                  label: 'HOME',
-                  icon: Icons.home_rounded,
-                  color: AppColors.purple,
-                  height: 50,
-                  width: 260,
-                  onTap: () => AppRoutes.home(context),
-                ),
-              ],
+              ),
             ),
           ),
         ),

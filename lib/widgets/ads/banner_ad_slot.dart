@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,13 +7,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/ads/ad_config.dart';
 import '../../data/app_state.dart';
 
-/// Anchored adaptive banner for the bottom of a menu screen.
+/// Banner for the bottom of a screen (every screen except the splash).
 ///
 /// Takes no space until an ad has loaded, so it never covers buttons; put
 /// it below the screen's content in a Column (not on top of it). On failure
-/// it retries a few times, then stays hidden.
+/// it stays hidden and keeps retrying, less and less often.
 class BannerAdSlot extends StatefulWidget {
-  const BannerAdSlot({super.key});
+  const BannerAdSlot({super.key, this.compact = false});
+
+  /// For the game screen: a small 320 x 50 banner, and none at all on short
+  /// (landscape phone) screens, so the puzzle board stays big enough to play.
+  final bool compact;
+
+  static const _minCompactHeight = 500.0;
 
   @override
   State<BannerAdSlot> createState() => _BannerAdSlotState();
@@ -24,6 +31,7 @@ class _BannerAdSlotState extends State<BannerAdSlot> {
   bool _loading = false;
   int _fails = 0;
   int _width = 0;
+  bool _tooShort = false;
   Timer? _retry;
 
   @override
@@ -39,25 +47,37 @@ class _BannerAdSlotState extends State<BannerAdSlot> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final w = MediaQuery.sizeOf(context).width.truncate();
-    if (w != _width) {
+    final screen = MediaQuery.sizeOf(context);
+    final w = screen.width.truncate();
+    final short = widget.compact && screen.height < BannerAdSlot._minCompactHeight;
+    if (w != _width || short != _tooShort) {
       _width = w;
+      _tooShort = short;
+      _retry?.cancel();
       if (_ad != null) {
         _ad!.dispose();
         _ad = null;
         _loaded = false;
+        _loading = false; // a disposed ad never calls back
       }
       _load();
     }
   }
 
   Future<void> _load() async {
-    if (!AdConfig.supported || !app.ads.canShowAds || _loading || _width <= 0) return;
+    if (!AdConfig.supported || !app.ads.canShowAds || _loading || _ad != null) return;
+    if (_width <= 0 || _tooShort) return;
     _loading = true;
-    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(_width);
+    final width = _width;
+    final AdSize? size = widget.compact ? AdSize.banner : await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
     if (!mounted || size == null) {
       _loading = false;
       return;
+    }
+    if (width != _width) {
+      // Rotated while waiting for the size: start again with the new width.
+      _loading = false;
+      return _load();
     }
     final ad = BannerAd(
       adUnitId: AdConfig.bannerId,
@@ -65,24 +85,22 @@ class _BannerAdSlotState extends State<BannerAdSlot> {
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (ad) {
+          if (!mounted || ad != _ad) return; // already disposed
           _loading = false;
           _fails = 0;
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
           setState(() => _loaded = true);
         },
         onAdFailedToLoad: (ad, err) {
           debugPrint('Ads: banner failed to load: ${err.message}');
+          if (!mounted || ad != _ad) return; // already disposed
           ad.dispose();
           _loading = false;
-          if (!mounted) return;
           setState(() {
             _ad = null;
             _loaded = false;
           });
-          if (++_fails <= 3) _retry = Timer(Duration(seconds: 20 * _fails), _load);
+          _fails++;
+          _retry = Timer(Duration(seconds: math.min(300, 20 * _fails)), _load);
         },
       ),
     );

@@ -7,6 +7,7 @@ import '../../data/app_state.dart';
 import '../../data/repositories/swap_repository.dart';
 import '../../game_engine/swap/swap_engine.dart';
 import '../../widgets/buttons/button_3d.dart';
+import '../../widgets/ads/banner_ad_slot.dart';
 import '../../widgets/common/game_background.dart';
 import '../../widgets/common/ui_kit.dart';
 
@@ -80,6 +81,7 @@ class _SwapLevelsScreenState extends State<SwapLevelsScreen> {
                   },
                 ),
               ),
+              const BannerAdSlot(),
             ],
           ),
         ),
